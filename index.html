@@ -2,442 +2,271 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dB Meter Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>dB Meter</title>
 <style>
-:root{
-  --bg:#eef1f3; --panel:#ffffff; --ink:#14222b; --mute:#5b6b75; --line:#d5dce1;
-  --accent:#0f7c8c; --ok:#2e7d4f; --warn:#b9770e; --bad:#b3362b; --chart:#0f7c8c;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#10181d; --panel:#18232a; --ink:#e8eef1; --mute:#93a4ae; --line:#2b3a43;
-        --accent:#3fb4c6; --ok:#4cb97a; --warn:#e0a23a; --bad:#e8715f; --chart:#3fb4c6;}
-}
+:root{--bg:#000;--ink:#f2f2f2;--mute:#9aa3a8;--line:#3a3f42;--needle:#d93c3c;--bar:#1f9bcf;--ok:#3fa56b;--mid:#d9a13c;--bad:#d93c3c}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font:16px/1.5 "Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
-main{max-width:860px;margin:0 auto;display:grid;gap:14px}
-h1{font-size:1.25rem;margin:4px 0 0;letter-spacing:-.01em}
-h2{font-size:1rem;margin:0 0 10px}
-.sub{color:var(--mute);font-size:.88rem;margin:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-.readout{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
-.big{font-size:4.2rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.unit{font-size:1.1rem;color:var(--mute);padding-bottom:8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
-.cell{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.cell b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
-.cell span{font-size:.78rem;color:var(--mute)}
-canvas{width:100%;height:170px;display:block}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  padding:10px 14px;border-radius:8px;min-height:44px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button.stop{background:var(--bad);border-color:var(--bad);color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-label{font-size:.85rem;color:var(--mute);display:grid;gap:4px}
-select,input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
-.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
-th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:700;color:#fff}
-.b-ok{background:var(--ok)}.b-warn{background:var(--warn)}.b-bad{background:var(--bad)}
-.note{font-size:.82rem;color:var(--mute)}
-.rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);margin-right:6px;animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.rec{animation:none}}
-.hidden{display:none}
-@media print{
-  body{background:#fff;color:#000}
-  .noprint{display:none!important}
-  .panel{border-color:#999}
-}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 "Avenir Next","Segoe UI",Roboto,Arial,sans-serif;
+  padding:max(12px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto}
+.top{display:flex;gap:10px;align-items:stretch}
+.bar{width:22px;background:#3b3b3b;border-radius:3px;position:relative;flex:none;overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;background:var(--bar);height:0}
+#gauge{flex:1;min-width:0;display:block}
+.time{text-align:center;color:var(--mute);font-size:1.5rem;font-variant-numeric:tabular-nums;margin-top:2px}
+.val{text-align:center;font-size:4.8rem;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+.val small{font-size:1.2rem;font-weight:400;color:var(--mute);margin-left:6px}
+.desc{text-align:center;font-size:1.2rem;letter-spacing:.02em;color:#d8dde0;min-height:1.8em;margin:2px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:12px}
+.stats span{display:block;color:var(--mute);font-size:.95rem}
+.stats b{font-size:1.9rem;font-weight:500;font-variant-numeric:tabular-nums}
+#graph{width:100%;height:170px;display:block}
+.row{display:flex;gap:8px;margin:14px 0}
+button{flex:1;font:inherit;font-weight:600;color:var(--ink);background:#1b1f21;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:10px;cursor:pointer}
+button.on{background:var(--bad);border-color:var(--bad)}
+button.go{background:var(--bar);border-color:var(--bar);color:#00131c}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+.result{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0d0f10}
+.result h2{margin:0 0 8px;font-size:1rem;color:var(--mute);font-weight:500}
+.verdict{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:700;color:#07100b}
+.v-ok{background:var(--ok)}.v-mid{background:var(--mid)}.v-bad{background:var(--bad);color:#fff}
+.result p{margin:10px 0 0}
+.note{color:var(--mute);font-size:.85rem}
+details{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+label{display:block;color:var(--mute);font-size:.85rem;margin-top:10px}
+input{width:100%;font:inherit;color:var(--ink);background:#14181a;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:46px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>dB Meter Analyzer</h1>
-    <p class="sub">Ukur, rekam, lalu analisis kebisingan memakai mikrofon perangkat.</p>
-  </header>
+  <div class="top">
+    <div class="bar" aria-hidden="true"><i id="lvl"></i></div>
+    <canvas id="gauge" aria-label="Jarum ukur kebisingan"></canvas>
+  </div>
+  <div class="time" id="time">00:00</div>
+  <div class="val"><span id="val">--</span><small>dB(A)</small></div>
+  <div class="desc" id="desc">Tekan Mulai untuk mengukur</div>
 
-  <section class="panel noprint" aria-label="Pembacaan langsung">
-    <div class="readout">
-      <div class="big" id="liveVal">--</div>
-      <div class="unit" id="liveUnit">dB(A) F</div>
-    </div>
-    <div class="grid">
-      <div class="cell"><b id="vLeq">--</b><span>LAeq sejak mulai</span></div>
-      <div class="cell"><b id="vMax">--</b><span>LAFmax</span></div>
-      <div class="cell"><b id="vPk">--</b><span>LCpeak (dB C)</span></div>
-      <div class="cell"><b id="vTime">00:00:00</b><span>Durasi rekaman</span></div>
-    </div>
-    <div style="margin-top:12px"><canvas id="liveChart" aria-label="Grafik 2 menit terakhir"></canvas></div>
-    <div class="row" style="margin-top:12px">
-      <button class="primary" id="btnStart">Nyalakan mikrofon</button>
-      <button id="btnRec" disabled>Mulai rekam</button>
-      <button id="btnReset" disabled>Hapus rekaman</button>
-    </div>
-    <p class="note" id="status" style="margin-bottom:0">Mikrofon belum aktif.</p>
+  <div class="stats">
+    <div><span>MIN</span><b id="min">--</b></div>
+    <div><span>AVG</span><b id="avg">--</b></div>
+    <div><span>MAX</span><b id="max">--</b></div>
+  </div>
+
+  <canvas id="graph" aria-label="Grafik 30 detik terakhir"></canvas>
+
+  <div class="row">
+    <button class="go" id="btnGo">Mulai</button>
+    <button id="btnReset">Reset</button>
+  </div>
+
+  <section class="result" aria-live="polite">
+    <h2>Hasil analisis (berdasarkan rata-rata AVG)</h2>
+    <div id="verdict"><span class="note">Ukur minimal 5 detik untuk mendapatkan analisis.</span></div>
+    <p id="advice"></p>
   </section>
 
-  <section class="panel noprint" aria-label="Pengaturan">
-    <h2>Pengaturan</h2>
-    <div class="form">
-      <label>Pembobotan waktu tampilan
-        <select id="tw"><option value="F">Fast (125 ms)</option><option value="S">Slow (1 s)</option></select>
-      </label>
-      <label>Offset kalibrasi (dB)
-        <input id="offset" type="number" step="0.1" value="90">
-      </label>
-      <label>Nilai acuan alat ukur (dBA) untuk kalibrasi
-        <input id="refVal" type="number" step="0.1" placeholder="mis. 94.0">
-      </label>
-      <label>&nbsp;
-        <button id="btnCal" disabled>Kalibrasi sekarang</button>
-      </label>
-      <label>Durasi paparan harian (jam)
-        <input id="expHours" type="number" step="0.5" min="0.1" max="24" value="8">
-      </label>
-      <label>Batas kebisingan lingkungan
-        <select id="envLimit">
-          <option value="55">Perumahan/pemukiman - 55 dBA (KepMenLH 48/1996)</option>
-          <option value="55">Rumah sakit/sekolah/tempat ibadah - 55 dBA (KepMenLH 48/1996)</option>
-          <option value="65">Perkantoran - 65 dBA (KepMenLH 48/1996)</option>
-          <option value="70">Perdagangan &amp; jasa/industri - 70 dBA (KepMenLH 48/1996)</option>
-          <option value="35">Ruang kelas, dalam ruangan - 35 dBA (WHO 1999)</option>
-          <option value="30">Kamar tidur, malam - 30 dBA (WHO 1999)</option>
-          <option value="55">Luar ruang siang hari - 55 dBA (WHO 1999)</option>
-        </select>
-      </label>
-    </div>
-    <p class="note">Kalibrasi: bunyikan sumber stabil, bandingkan dengan sound level meter acuan atau kalibrator 94 dB, isi nilainya, tekan Kalibrasi. Kalibrasi tidak bisa dilakukan saat merekam.</p>
-  </section>
-
-  <section class="panel" id="reportPanel" aria-label="Laporan analisis">
-    <h2>Laporan analisis</h2>
-    <div class="row noprint" style="margin-bottom:10px">
-      <button class="primary" id="btnAnalyze" disabled>Analisis rekaman</button>
-      <button id="btnCsv" disabled>Unduh CSV</button>
-      <button id="btnJson" disabled>Unduh JSON</button>
-      <button id="btnPrint" disabled>Cetak / simpan PDF</button>
-    </div>
-    <div id="report"><p class="note">Belum ada analisis. Rekam minimal 10 detik, lalu tekan "Analisis rekaman".</p></div>
-  </section>
-
-  <p class="note noprint">
-    Peringatan: pengukuran memakai mikrofon HP/laptop. Hasilnya indikatif dan bukan pengganti sound level meter
-    berkelas IEC 61672-1 (Kelas 1/2) yang terkalibrasi, terutama untuk keperluan hukum atau audit resmi.
-  </p>
+  <details>
+    <summary>Kalibrasi</summary>
+    <label for="offset">Offset (dB)
+      <input id="offset" type="number" step="0.1" inputmode="decimal" value="90">
+    </label>
+    <label for="ref">Nilai acuan dari alat/aplikasi lain (dB)
+      <input id="ref" type="number" step="0.1" inputmode="decimal" placeholder="mis. 43.7">
+    </label>
+    <div class="row"><button id="btnCal">Samakan dengan nilai acuan</button></div>
+    <p class="note">Bunyikan suara yang stabil, lihat angka di alat acuan, isi di atas, lalu tekan tombol. Tanpa kalibrasi, angka hanya perkiraan kasar. Mikrofon HP bukan alat ukur resmi.</p>
+  </details>
 </main>
 
 <script>
 "use strict";
-/* ============ Worklet: hitung mean-square dan peak per blok ============ */
-const WORKLET_SRC = `
-class Meter extends AudioWorkletProcessor{
-  constructor(){super();this.n=0;this.s=0;this.p=0;}
-  process(inputs){
-    const ch=inputs[0]&&inputs[0][0];
-    if(!ch) return true;
-    for(let i=0;i<ch.length;i++){const v=ch[i];this.s+=v*v;const a=v<0?-v:v;if(a>this.p)this.p=a;}
-    this.n+=ch.length;
-    if(this.n>=1024){this.port.postMessage({ms:this.s/this.n,n:this.n,p:this.p});this.n=0;this.s=0;this.p=0;}
-    return true;
-  }
+const $=id=>document.getElementById(id);
+const WORKLET=`
+class M extends AudioWorkletProcessor{
+  constructor(){super();this.n=0;this.s=0;}
+  process(i){const c=i[0]&&i[0][0];if(!c)return true;
+    for(let k=0;k<c.length;k++)this.s+=c[k]*c[k];
+    this.n+=c.length;
+    if(this.n>=1024){this.port.postMessage({ms:this.s/this.n,n:this.n});this.n=0;this.s=0;}
+    return true;}
 }
-registerProcessor('meter',Meter);`;
+registerProcessor('m',M);`;
 
-/* ============ State ============ */
-const $ = id => document.getElementById(id);
-let ctx=null, stream=null, nodeA=null, nodeC=null, wakeLock=null;
-let sr=48000;
-let yF=1e-12, yS=1e-12;            // mean-square berbobot waktu (domain energi, skala penuh digital)
-let sec={sumA:0,t:0,maxF:-200,minF:200,sumC:0,tC:0,pkC:0};
-let live=[];                       // buffer LAeq 1 detik (raw dBFS), maks 120 titik
-let recording=false, samples=[];   // sampel rekaman: {t,laeq,lafmax,lafmin,lceq,lcpk} dalam dBFS
-let recStart=0, lastAnalysis=null, firstSecDone=false;
+let ctx=null,stream=null,lock=null,running=false,sr=48000;
+let yF=1e-12,sumE=0,totT=0,mn=Infinity,mx=-Infinity,gAcc=0;
+let graph=[];            // nilai dB(A) tiap ~100 ms, maks 300 titik (30 detik)
+let shown=0;             // nilai yang dianimasikan di jarum
 
-const dbfs = ms => 10*Math.log10(Math.max(ms,1e-20));
-const off = () => parseFloat($("offset").value)||0;
+const dbfs=x=>10*Math.log10(Math.max(x,1e-20));
+const off=()=>parseFloat($("offset").value)||0;
+try{const o=localStorage.getItem("dbOffset");if(o!==null)$("offset").value=o;}catch(_){}
 
-/* ============ Audio chain ============ */
-function biquad(type,f,qLin){
-  const b=ctx.createBiquadFilter();
-  b.type=type; b.frequency.value=f;
-  b.Q.value=20*Math.log10(qLin);   // Web Audio: Q lowpass/highpass dalam dB
-  return b;
-}
-function chainA(src){          // pembobotan-A (IEC 61672) dengan kutub 20.6, 107.7, 737.9, 12194 Hz
-  const h1=biquad("highpass",20.6,0.5);
-  const h2=biquad("highpass",Math.sqrt(107.7*737.9),Math.sqrt(107.7*737.9)/(107.7+737.9));
-  const l1=biquad("lowpass",12194,0.5);
-  const g=ctx.createGain(); g.gain.value=Math.pow(10,2.0/20); // normalisasi 0 dB pada 1 kHz
-  src.connect(h1); h1.connect(h2); h2.connect(l1); l1.connect(g);
-  return g;
-}
-function chainC(src){          // pembobotan-C
-  const h1=biquad("highpass",20.6,0.5);
-  const l1=biquad("lowpass",12194,0.5);
-  const g=ctx.createGain(); g.gain.value=Math.pow(10,0.06/20);
-  src.connect(h1); h1.connect(l1); l1.connect(g);
-  return g;
-}
-function attachMeter(node,handler){
-  const w=new AudioWorkletNode(ctx,"meter",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
-  w.port.onmessage=e=>handler(e.data);
-  const mute=ctx.createGain(); mute.gain.value=0;
-  node.connect(w); w.connect(mute); mute.connect(ctx.destination);
-  return w;
-}
-
-async function startMic(){
+/* ---------- audio ---------- */
+function bq(type,f,qLin){const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=20*Math.log10(qLin);return b;}
+async function start(){
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{
-      echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
-  }catch(e){
-    $("status").textContent="Mikrofon ditolak atau tidak tersedia: "+e.message+". Buka lewat HTTPS dan izinkan akses mikrofon.";
-    return;
-  }
-  ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  }catch(e){$("desc").textContent="Mikrofon ditolak: izinkan akses mikrofon (harus lewat HTTPS).";return;}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
   sr=ctx.sampleRate;
-  const url=URL.createObjectURL(new Blob([WORKLET_SRC],{type:"application/javascript"}));
-  await ctx.audioWorklet.addModule(url);
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:"application/javascript"})));
   const src=ctx.createMediaStreamSource(stream);
-  nodeA=attachMeter(chainA(src),onBlockA);
-  nodeC=attachMeter(chainC(src),onBlockC);
-  try{ if("wakeLock" in navigator) wakeLock=await navigator.wakeLock.request("screen"); }catch(_){}
-  $("btnStart").textContent="Matikan mikrofon";
-  $("btnRec").disabled=false; $("btnCal").disabled=false;
-  $("status").textContent="Mikrofon aktif ("+Math.round(sr)+" Hz). Pembobotan-A dan C, tanpa AGC.";
-  requestAnimationFrame(draw);
+  // Pembobotan-A (IEC 61672)
+  const f0=Math.sqrt(107.7*737.9);
+  const h1=bq("highpass",20.6,.5), h2=bq("highpass",f0,f0/(107.7+737.9)), l1=bq("lowpass",12194,.5);
+  const g=ctx.createGain(); g.gain.value=Math.pow(10,2/20);
+  src.connect(h1);h1.connect(h2);h2.connect(l1);l1.connect(g);
+  const w=new AudioWorkletNode(ctx,"m",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+  w.port.onmessage=e=>onBlock(e.data);
+  const mute=ctx.createGain();mute.gain.value=0;
+  g.connect(w);w.connect(mute);mute.connect(ctx.destination);
+  try{if("wakeLock" in navigator)lock=await navigator.wakeLock.request("screen");}catch(_){}
+  running=true;
+  $("btnGo").textContent="Berhenti";$("btnGo").className="on";
 }
-function stopMic(){
-  if(recording) toggleRec();
-  if(stream) stream.getTracks().forEach(t=>t.stop());
-  if(ctx) ctx.close();
-  if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}
-  ctx=null; stream=null;
-  $("btnStart").textContent="Nyalakan mikrofon";
-  $("btnRec").disabled=true; $("btnCal").disabled=true;
-  $("status").textContent="Mikrofon dimatikan.";
+function stop(){
+  running=false;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close();
+  if(lock){lock.release().catch(()=>{});lock=null;}
+  ctx=null;stream=null;
+  $("btnGo").textContent="Lanjut";$("btnGo").className="go";
 }
-
-/* ============ Pemrosesan blok ============ */
-function onBlockA({ms,n}){
+function onBlock({ms,n}){
   const dt=n/sr;
-  yF+=(1-Math.exp(-dt/0.125))*(ms-yF);
-  yS+=(1-Math.exp(-dt/1.0))*(ms-yS);
-  const f=dbfs(yF);
-  if(firstSecDone){ if(f>sec.maxF)sec.maxF=f; if(f<sec.minF)sec.minF=f; }
-  else { sec.maxF=Math.max(sec.maxF,f); sec.minF=Math.min(sec.minF,f); }
-  sec.sumA+=ms*dt; sec.t+=dt;
-  if(sec.t>=1){
-    const s={
-      t:recording?(Date.now()-recStart)/1000:0,
-      laeq:dbfs(sec.sumA/sec.t),
-      lafmax:sec.maxF,
-      lafmin:sec.minF,
-      lceq:sec.tC>0?dbfs(sec.sumC/sec.tC):-200,
-      lcpk:sec.pkC>0?20*Math.log10(sec.pkC):-200
-    };
-    firstSecDone=true;
-    live.push(s.laeq); if(live.length>120)live.shift();
-    if(recording) samples.push(s);
-    sec={sumA:0,t:0,maxF:-200,minF:200,sumC:0,tC:0,pkC:0};
-  }
+  yF+=(1-Math.exp(-dt/0.125))*(ms-yF);       // Fast 125 ms
+  sumE+=ms*dt;totT+=dt;
+  const v=dbfs(yF)+off();
+  if(totT>1){ if(v<mn)mn=v; if(v>mx)mx=v; }   // abaikan 1 detik pertama
+  gAcc+=dt;
+  if(gAcc>=0.1){gAcc=0;graph.push(v);if(graph.length>300)graph.shift();}
 }
-function onBlockC({ms,n,p}){
-  sec.sumC+=ms*(n/sr); sec.tC+=n/sr;
-  if(p>sec.pkC)sec.pkC=p;
+const avgDb=()=>totT>0?dbfs(sumE/totT)+off():NaN;
+const curDb=()=>dbfs(yF)+off();
+
+/* ---------- klasifikasi ---------- */
+const LABELS=[
+ [0,"sangat sunyi, hampir tanpa suara"],
+ [20,"bisikan pelan, studio rekaman"],
+ [30,"kamar tidur sunyi di malam hari"],
+ [40,"perpustakaan tenang"],
+ [50,"kantor tenang, hujan ringan"],
+ [60,"percakapan normal"],
+ [70,"restoran ramai, lalu lintas"],
+ [80,"jalan raya padat, pabrik"],
+ [90,"sangat bising: mesin, motor, gergaji"],
+ [100,"berbahaya: konser, klakson dekat"]
+];
+function labelFor(v){
+  const b=Math.max(0,Math.min(100,Math.floor(v/10)*10));
+  return b+"dB: "+LABELS.find(l=>l[0]===b)[1];
+}
+function verdictFor(a){
+  if(a<=40) return ["v-ok","TENANG: seperti perpustakaan",
+    "Cocok untuk membaca, belajar, konsentrasi, dan tidur. Tingkat kebisingan sangat rendah."];
+  if(a<=55) return ["v-ok","TENANG: lainnya",
+    "Setara kantor tenang, rumah, atau ruang kelas. Masih di bawah batas kebisingan pemukiman (55 dBA), nyaman untuk aktivitas sehari-hari, tapi lebih ramai dari perpustakaan."];
+  if(a<=70) return ["v-mid","BISING: sedang",
+    "Di atas batas kebisingan pemukiman (55 dBA). Mengganggu konsentrasi dan tidur bila berlangsung lama. Kurangi sumber suara atau pindah ruangan."];
+  if(a<=85) return ["v-bad","BISING: tinggi",
+    "Terlalu bising untuk ruang kerja dan istirahat. Paparan lama bisa menimbulkan stres dan kelelahan. Pertimbangkan peredam suara atau menjauh dari sumbernya."];
+  return ["v-bad","BISING: berbahaya",
+    "Di atas 85 dBA. Paparan lama berisiko merusak pendengaran. Gunakan pelindung telinga dan batasi waktu paparan."];
 }
 
-/* ============ Tampilan langsung ============ */
-const fmt=(v,d=1)=>isFinite(v)&&v>-150?v.toFixed(d):"--";
-const hms=s=>{s=Math.floor(s);return [s/3600|0,(s/60|0)%60,s%60].map(x=>String(x).padStart(2,"0")).join(":");};
+/* ---------- gambar jarum ---------- */
+const A0=160,SWEEP=220;  // derajat; 0 dB di kiri bawah, 100 dB di kanan bawah
+const ang=v=>(A0+SWEEP*Math.max(0,Math.min(100,v))/100)*Math.PI/180;
+function fit(cv,h){const d=window.devicePixelRatio||1,w=cv.clientWidth;
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  cv.style.height=h+"px";const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return [g,w,h];}
 
-function draw(){
-  if(!ctx) return;
-  const tw=$("tw").value;
-  const y=tw==="F"?yF:yS;
-  $("liveVal").textContent=fmt(dbfs(y)+off(),1);
-  $("liveUnit").textContent="dB(A) "+tw;
-  if(recording&&samples.length){
-    const o=off();
-    const e=samples.reduce((a,s)=>a+Math.pow(10,(s.laeq+o)/10),0)/samples.length;
-    $("vLeq").textContent=fmt(10*Math.log10(e));
-    $("vMax").textContent=fmt(Math.max(...samples.map(s=>s.lafmax))+o);
-    $("vPk").textContent=fmt(Math.max(...samples.map(s=>s.lcpk))+o);
-    $("vTime").textContent=hms((Date.now()-recStart)/1000);
+function drawGauge(v){
+  const cv=$("gauge"),w0=cv.clientWidth||300,r=w0*0.44,h=r*1.45;
+  const [g,w]=fit(cv,h);
+  const cx=w/2,cy=r*1.05;
+  for(let t=0;t<=100;t+=2){
+    const a=ang(t),major=t%10===0,mid=t%5===0;
+    const len=major?r*0.15:mid?r*0.1:r*0.06;
+    g.strokeStyle=t>=80?"#d93c3c":"#e6e6e6";g.lineWidth=major?3:1.5;
+    g.beginPath();g.moveTo(cx+Math.cos(a)*(r-len),cy+Math.sin(a)*(r-len));g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);g.stroke();
+    if(major){g.fillStyle="#f2f2f2";g.font=(r*0.12)+"px sans-serif";g.textAlign="center";g.textBaseline="middle";
+      g.fillText(t,cx+Math.cos(a)*(r-r*0.3),cy+Math.sin(a)*(r-r*0.3));}
   }
-  drawChart($("liveChart"),live.map(v=>v+off()),null,"2 menit terakhir (LAeq 1 detik)");
-  requestAnimationFrame(draw);
+  const a=ang(v),tip=r*0.86,bw=r*0.045;
+  g.fillStyle="#d93c3c";g.beginPath();
+  g.moveTo(cx+Math.cos(a)*tip,cy+Math.sin(a)*tip);
+  g.lineTo(cx+Math.cos(a+Math.PI/2)*bw,cy+Math.sin(a+Math.PI/2)*bw);
+  g.lineTo(cx+Math.cos(a-Math.PI/2)*bw,cy+Math.sin(a-Math.PI/2)*bw);g.closePath();g.fill();
+  g.beginPath();g.arc(cx,cy,bw*1.3,0,7);g.fill();
+  g.fillStyle="#000";g.beginPath();g.arc(cx,cy,bw*0.5,0,7);g.fill();
 }
 
-function drawChart(cv,vals,limit,title){
-  const dpr=window.devicePixelRatio||1;
-  const w=cv.clientWidth,h=cv.clientHeight;
-  if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr;}
-  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
-  const cs=getComputedStyle(document.documentElement);
-  const ink=cs.getPropertyValue("--mute").trim(), line=cs.getPropertyValue("--line").trim();
-  const col=cs.getPropertyValue("--chart").trim(), bad=cs.getPropertyValue("--bad").trim();
-  const padL=34,padB=18,padT=14,padR=6;
-  let lo=20,hi=100;
-  if(vals.length){ lo=Math.floor((Math.min(...vals)-5)/10)*10; hi=Math.ceil((Math.max(...vals,limit||0)+5)/10)*10; }
-  if(hi-lo<30) hi=lo+30;
-  const X=i=>padL+(vals.length<2?0:i/(vals.length-1))*(w-padL-padR);
-  const Y=v=>padT+(1-(v-lo)/(hi-lo))*(h-padT-padB);
-  g.font="11px sans-serif"; g.fillStyle=ink; g.strokeStyle=line; g.lineWidth=1;
-  for(let v=lo;v<=hi;v+=10){ g.beginPath(); g.moveTo(padL,Y(v)); g.lineTo(w-padR,Y(v)); g.stroke(); g.fillText(v,4,Y(v)+4); }
-  g.fillText(title,padL,10);
-  if(limit){ g.strokeStyle=bad; g.setLineDash([5,4]); g.beginPath(); g.moveTo(padL,Y(limit)); g.lineTo(w-padR,Y(limit)); g.stroke(); g.setLineDash([]); g.fillStyle=bad; g.fillText("batas "+limit,w-padR-70,Y(limit)-3); }
-  if(vals.length){
-    g.strokeStyle=col; g.lineWidth=2; g.beginPath();
-    vals.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))); g.stroke();
+function drawGraph(){
+  const [g,w,h]=fit($("graph"),170);
+  const L=34,B=20,T=6,R=4,pw=w-L-R,ph=h-T-B;
+  g.font="12px sans-serif";g.fillStyle="#cfd5d8";g.strokeStyle="#4a5054";g.lineWidth=1;
+  g.textAlign="right";g.textBaseline="middle";
+  for(let v=0;v<=100;v+=20){const y=T+ph*(1-v/100);g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillText(v,L-5,y);}
+  g.textAlign="center";g.textBaseline="top";
+  for(let s=0;s<=30;s+=15){const x=L+pw*s/30;g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.fillText(s,x,T+ph+4);}
+  if(graph.length>1){
+    g.strokeStyle="#ff5a4f";g.lineWidth=1.6;g.beginPath();
+    graph.forEach((v,i)=>{const x=L+pw*i/300,y=T+ph*(1-Math.max(0,Math.min(100,v))/100);i?g.lineTo(x,y):g.moveTo(x,y);});
+    g.stroke();
   }
 }
 
-/* ============ Kontrol ============ */
-function toggleRec(){
-  if(!recording){
-    samples=[]; recStart=Date.now(); recording=true;
-    $("btnRec").textContent="Hentikan rekam"; $("btnRec").className="stop";
-    $("btnReset").disabled=true; $("btnCal").disabled=true;
-    $("status").innerHTML='<span class="rec"></span>Merekam...';
-  }else{
-    recording=false;
-    $("btnRec").textContent="Mulai rekam"; $("btnRec").className="";
-    $("btnReset").disabled=false; if(ctx)$("btnCal").disabled=false;
-    $("status").textContent="Rekaman berhenti: "+samples.length+" sampel (1 detik per sampel).";
-    ["btnAnalyze","btnCsv","btnJson"].forEach(i=>$(i).disabled=!samples.length);
+/* ---------- loop tampilan ---------- */
+const f1=v=>isFinite(v)?v.toFixed(1):"--";
+const mmss=s=>{s=Math.floor(s);return String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
+let tick=0;
+function loop(){
+  const cur=running?curDb():(graph.length?graph[graph.length-1]:0);
+  shown+=(cur-shown)*0.25;
+  drawGauge(shown);drawGraph();
+  const has=totT>0;
+  $("val").textContent=has?f1(cur):"--";
+  $("lvl").style.height=Math.max(0,Math.min(100,cur))+"%";
+  $("time").textContent=mmss(totT);
+  $("min").textContent=isFinite(mn)?f1(mn):"--";
+  $("max").textContent=isFinite(mx)?f1(mx):"--";
+  $("avg").textContent=has?f1(avgDb()):"--";
+  if(has)$("desc").textContent=labelFor(cur);
+  if(++tick%15===0&&totT>=5){
+    const v=verdictFor(avgDb());
+    $("verdict").innerHTML='<span class="verdict '+v[0]+'">'+v[1]+'</span> <span class="note">rata-rata '+f1(avgDb())+' dB(A), '+mmss(totT)+'</span>';
+    $("advice").textContent=v[2];
   }
+  requestAnimationFrame(loop);
 }
-function calibrate(){
-  const ref=parseFloat($("refVal").value);
-  if(!isFinite(ref)){ $("status").textContent="Isi nilai acuan (dBA) dulu."; return; }
-  const raw=dbfs(yS);
+
+/* ---------- kontrol ---------- */
+$("btnGo").onclick=()=>running?stop():start();
+$("btnReset").onclick=()=>{
+  yF=1e-12;sumE=0;totT=0;mn=Infinity;mx=-Infinity;gAcc=0;graph=[];shown=0;
+  $("desc").textContent=running?"Mengukur...":"Tekan Mulai untuk mengukur";
+  $("verdict").innerHTML='<span class="note">Ukur minimal 5 detik untuk mendapatkan analisis.</span>';
+  $("advice").textContent="";
+};
+$("btnCal").onclick=()=>{
+  const ref=parseFloat($("ref").value);
+  if(!running){$("desc").textContent="Nyalakan pengukuran dulu, lalu kalibrasi.";return;}
+  if(!isFinite(ref)){$("desc").textContent="Isi nilai acuan dulu.";return;}
+  const raw=dbfs(yF);
   $("offset").value=(ref-raw).toFixed(1);
-  $("status").textContent="Offset kalibrasi diatur ke "+$("offset").value+" dB.";
-}
-$("btnStart").onclick=()=>ctx?stopMic():startMic();
-$("btnRec").onclick=toggleRec;
-$("btnCal").onclick=calibrate;
-$("btnReset").onclick=()=>{samples=[];lastAnalysis=null;
-  ["btnAnalyze","btnCsv","btnJson","btnPrint"].forEach(i=>$(i).disabled=true);
-  $("report").innerHTML='<p class="note">Rekaman dihapus.</p>';
-  ["vLeq","vMax","vPk"].forEach(i=>$(i).textContent="--"); $("vTime").textContent="00:00:00";};
-$("btnAnalyze").onclick=()=>{ if(samples.length<10){$("status").textContent="Rekam minimal 10 detik.";return;} runAnalysis(); };
-$("btnCsv").onclick=exportCsv; $("btnJson").onclick=exportJson;
-$("btnPrint").onclick=()=>window.print();
-
-/* ============ Analisis ============ */
-function quantile(sorted,q){
-  if(!sorted.length) return NaN;
-  const p=(sorted.length-1)*q, i=Math.floor(p), f=p-i;
-  return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*f;
-}
-const energyMean=arr=>10*Math.log10(arr.reduce((a,v)=>a+Math.pow(10,v/10),0)/arr.length);
-
-function dose(L,crit,exch,thr,expH){
-  // dosis % untuk sampel 1 detik; diproyeksikan ke durasi paparan harian
-  const hoursMeasured=L.length/3600;
-  let d=0;
-  for(const l of L){ if(l<thr) continue; const Tallow=8/Math.pow(2,(l-crit)/exch); d+=(1/3600)/Tallow*100; }
-  const proj=d*(expH/hoursMeasured);
-  const twa=proj>0?(exch/Math.log10(2))*Math.log10(proj/100)+crit:NaN;
-  return {measured:d,projected:proj,twa};
-}
-
-function runAnalysis(){
-  const o=off(), expH=parseFloat($("expHours").value)||8;
-  const envSel=$("envLimit"), envLimit=parseFloat(envSel.value), envName=envSel.options[envSel.selectedIndex].text;
-  const L=samples.map(s=>s.laeq+o);
-  const sorted=[...L].sort((a,b)=>a-b);
-  const T=samples.length;
-  const LAeq=energyMean(L);
-  const LAFmax=Math.max(...samples.map(s=>s.lafmax))+o;
-  const LAFmin=Math.min(...samples.map(s=>s.lafmin))+o;
-  const LCpk=Math.max(...samples.map(s=>s.lcpk))+o;
-  const lc=samples.filter(s=>s.lceq>-150).map(s=>s.lceq+o);
-  const LCeq=lc.length?energyMean(lc):NaN;
-  const pct={L5:quantile(sorted,.95),L10:quantile(sorted,.90),L50:quantile(sorted,.5),L90:quantile(sorted,.10),L95:quantile(sorted,.05)};
-  const LEX8=LAeq+10*Math.log10(expH/8);
-  const niosh=dose(L,85,3,80,expH);
-  const osha=dose(L,90,5,80,expH);
-
-  const euLEX=LEX8<80?["ok","Di bawah nilai pemicu bawah"]:LEX8<85?["warn","Di atas nilai pemicu bawah (80)"]:LEX8<87?["warn","Di atas nilai pemicu atas (85)"]:["bad","Melampaui batas paparan (87)"];
-  const euPk=LCpk<135?["ok","Di bawah 135 dB(C)"]:LCpk<137?["warn","Di atas pemicu bawah (135)"]:LCpk<140?["warn","Di atas pemicu atas (137)"]:["bad","Melampaui batas (140)"];
-  const nioshV=niosh.projected<=100?["ok","Dosis proyeksi <= 100%"]:["bad","Dosis proyeksi > 100%"];
-  const oshaV=osha.projected<=50?["ok","Di bawah tingkat tindakan (50%)"]:osha.projected<=100?["warn","Di atas tingkat tindakan, di bawah PEL"]:["bad","Melampaui PEL (100%)"];
-  const envV=LAeq<=envLimit?["ok","Memenuhi batas"]:["bad","Melebihi batas "+(LAeq-envLimit).toFixed(1)+" dB"];
-  const lowFreq=isFinite(LCeq)&&(LCeq-LAeq)>=10?["warn","Selisih LCeq-LAeq >= 10 dB: indikasi dominan frekuensi rendah"]:["ok","Tidak ada indikasi dominan frekuensi rendah"];
-  const variab=(pct.L10-pct.L90)>=10?"Bising berfluktuasi (L10-L90 >= 10 dB); LAeq dipengaruhi puncak sesaat.":"Bising relatif stabil (L10-L90 < 10 dB).";
-
-  lastAnalysis={
-    waktu:new Date().toISOString(),durasi_detik:T,offset_kalibrasi_dB:o,jam_paparan_harian:expH,
-    LAeq,LAFmax,LAFmin,LCpeak:LCpk,LCeq,percentile:pct,LEX8h:LEX8,niosh,osha,
-    batas_lingkungan:{nama:envName,nilai:envLimit,LAeq,hasil:envV[1]}
-  };
-
-  const B=v=>`<span class="badge b-${v[0]}">${v[1]}</span>`;
-  const r=(a,b,c,d)=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c||""}</td><td>${d||""}</td></tr>`;
-  $("report").innerHTML=`
-    <p class="note">Rekaman ${hms(T)} (${T} sampel), offset kalibrasi ${o.toFixed(1)} dB, dibuat ${new Date().toLocaleString("id-ID")}.</p>
-    <canvas id="repChart" aria-label="Grafik LAeq 1 detik selama rekaman"></canvas>
-    <h2 style="margin-top:14px">Deskriptor ukur (ISO 1996-1, IEC 61672-1)</h2>
-    <table>
-      <tr><th>Parameter</th><th>Nilai</th><th>Satuan</th><th>Keterangan</th></tr>
-      ${r("LAeq,T",fmt(LAeq),"dB(A)","Level setara berenergi selama rekaman")}
-      ${r("LAFmax",fmt(LAFmax),"dB(A)","Maksimum, Fast")}
-      ${r("LAFmin",fmt(LAFmin),"dB(A)","Minimum, Fast")}
-      ${r("LCpeak",fmt(LCpk),"dB(C)","Puncak sesaat, per blok ~21 ms")}
-      ${r("LCeq",fmt(LCeq),"dB(C)","Dipakai untuk menilai bising frekuensi rendah")}
-      ${r("L5 / L10",fmt(pct.L5)+" / "+fmt(pct.L10),"dB(A)","Terlampaui 5% / 10% waktu")}
-      ${r("L50",fmt(pct.L50),"dB(A)","Median")}
-      ${r("L90 / L95",fmt(pct.L90)+" / "+fmt(pct.L95),"dB(A)","Bising latar (terlampaui 90% / 95% waktu)")}
-    </table>
-    <p class="note">${variab} ${B(lowFreq)}</p>
-    <h2 style="margin-top:14px">Penilaian terhadap standar</h2>
-    <table>
-      <tr><th>Standar</th><th>Hasil ukur</th><th>Batas</th><th>Status</th></tr>
-      ${r("EU Dir. 2003/10/EC - LEX,8h (paparan "+expH+" jam)",fmt(LEX8)+" dB(A)","80 / 85 / 87",B(euLEX))}
-      ${r("EU Dir. 2003/10/EC - puncak",fmt(LCpk)+" dB(C)","135 / 137 / 140",B(euPk))}
-      ${r("NIOSH REL (85 dBA, exchange 3 dB)","dosis "+fmt(niosh.projected,0)+"%, TWA "+fmt(niosh.twa)+" dBA","100% / 85 dBA",B(nioshV))}
-      ${r("OSHA PEL (90 dBA, exchange 5 dB)","dosis "+fmt(osha.projected,0)+"%, TWA "+fmt(osha.twa)+" dBA","100% / 90 dBA",B(oshaV))}
-      ${r("Lingkungan: "+envName,fmt(LAeq)+" dB(A)",envLimit+" dB(A)",B(envV))}
-    </table>
-    <p class="note">Dosis diproyeksikan dengan asumsi rekaman mewakili seluruh paparan ${expH} jam. NAB kebisingan kerja Indonesia
-    (Permenaker 5/2018) sebesar 85 dBA per 8 jam sejalan dengan NIOSH REL. Verifikasi regulasi terbaru sebelum dipakai untuk keputusan resmi.
-    Pengukuran standar penuh (ISO 9612 / ISO 1996-2) memerlukan strategi sampling, alat Kelas 1/2, dan ketidakpastian pengukuran.</p>`;
-  drawChart($("repChart"),L,envLimit,"LAeq 1 detik selama rekaman (garis putus = batas lingkungan)");
-  $("btnPrint").disabled=false;
-}
-
-/* ============ Ekspor ============ */
-function download(name,text,type){
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([text],{type}));
-  a.download=name; document.body.appendChild(a); a.click(); a.remove();
-}
-function exportCsv(){
-  const o=off();
-  const rows=["detik,LAeq_1s_dBA,LAFmax_dBA,LAFmin_dBA,LCeq_1s_dBC,LCpeak_dBC"];
-  samples.forEach((s,i)=>rows.push([i+1,(s.laeq+o).toFixed(2),(s.lafmax+o).toFixed(2),(s.lafmin+o).toFixed(2),
-    s.lceq>-150?(s.lceq+o).toFixed(2):"",s.lcpk>-150?(s.lcpk+o).toFixed(2):""].join(",")));
-  download("dbmeter_"+Date.now()+".csv",rows.join("\n"),"text/csv");
-}
-function exportJson(){
-  if(!lastAnalysis) runAnalysis();
-  const o=off();
-  download("dbmeter_"+Date.now()+".json",JSON.stringify({analisis:lastAnalysis,
-    sampel:samples.map((s,i)=>({detik:i+1,LAeq:+(s.laeq+o).toFixed(2),LAFmax:+(s.lafmax+o).toFixed(2),LCpeak:+(s.lcpk+o).toFixed(2)}))},null,2),"application/json");
-}
-window.addEventListener("beforeunload",e=>{ if(recording&&samples.length){e.preventDefault();e.returnValue="";} });
+  saveOff();
+  mn=Infinity;mx=-Infinity;sumE=0;totT=0;graph=[];   // mulai ulang statistik setelah kalibrasi
+};
+function saveOff(){try{localStorage.setItem("dbOffset",$("offset").value);}catch(_){}}
+$("offset").addEventListener("change",saveOff);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
