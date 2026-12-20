@@ -21,7 +21,7 @@
   #status{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  #gaugeWrap{flex:1;min-height:150px;position:relative;padding:0}
+  #gaugeWrap{flex:1;min-height:130px;position:relative;padding:0}
   #gauge{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
@@ -58,11 +58,45 @@
   table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
   td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{color:var(--muted);font-weight:500;width:46%}
+
+  #result{padding:8px 10px}
+  #result[hidden]{display:none}
+  .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  #rTitle{font-size:15px;font-weight:600;line-height:1.25}
+  #rTip{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
+  .rbtns{display:flex;gap:6px;flex:none}
+  .rbtns button{flex:none;padding:6px 10px;font-size:13px}
+  .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;text-align:center}
+  .rgrid div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 2px;line-height:1.15}
+  .rgrid small{display:block;color:var(--muted);font-size:10px}
+  .rgrid b{font-size:13px;font-variant-numeric:tabular-nums}
+  @media (max-height:660px){ .app.hasResult #graphWrap{display:none} }
 </style>
 </head>
 <body>
 <div class="app">
   <header><b>dB Meter</b><span id="status"></span></header>
+
+  <div id="result" class="panel" hidden>
+    <div class="rhead">
+      <div>
+        <div id="rTitle"></div>
+        <div id="rTip"></div>
+      </div>
+      <div class="rbtns">
+        <button id="btnCsv">CSV</button>
+        <button id="recClose" aria-label="Tutup hasil">X</button>
+      </div>
+    </div>
+    <div class="rgrid">
+      <div><small>Durasi</small><b id="rDur">--</b></div>
+      <div><small>Min / Maks</small><b id="rMinMax">--</b></div>
+      <div><small>Rata-rata</small><b id="rAvg">--</b></div>
+      <div><small>Leq</small><b id="rLeq">--</b></div>
+      <div><small>L10 / L50 / L90</small><b id="rPct">--</b></div>
+      <div><small>Di atas 55 dB</small><b id="rOver">--</b></div>
+    </div>
+  </div>
 
   <div id="gaugeWrap" class="panel"><canvas id="gauge"></canvas></div>
 
@@ -103,19 +137,6 @@
     </div>
     <p id="calInfo"></p>
     <div class="row"><button id="calClose">Tutup</button></div>
-  </div>
-</div>
-
-<!-- Hasil rekaman -->
-<div class="modal" id="recModal" hidden>
-  <div class="sheet">
-    <h2>Hasil rekaman</h2>
-    <div id="recSummary"></div>
-    <table id="recTable"></table>
-    <div class="row">
-      <button id="btnCsv">Unduh CSV</button>
-      <button id="recClose">Tutup</button>
-    </div>
   </div>
 </div>
 
@@ -399,6 +420,7 @@
   function toggleRec(){
     if (!recording){
       recording = true; recData = []; recStart = performance.now();
+      showResult(false);
       $('btnRec').textContent = 'Selesai'; $('btnRec').classList.add('danger');
       setStatus('Merekam...');
     } else {
@@ -421,17 +443,23 @@
     const b = bandOf(avg);
     const over55 = v.filter(x => x > 55).length / n * 100;
 
-    $('recSummary').innerHTML =
-      '<div style="font-weight:600;color:' + b.color + '">' + b.name + '</div>' +
-      '<div class="hint" style="margin-top:4px">' + b.tip + '</div>';
-    $('recTable').innerHTML =
-      '<tr><th>Durasi</th><td>' + dur.toFixed(1) + ' detik</td></tr>' +
-      '<tr><th>Min / Maks</th><td>' + v[0].toFixed(1) + ' / ' + v[n-1].toFixed(1) + ' dB</td></tr>' +
-      '<tr><th>Rata-rata</th><td>' + avg.toFixed(1) + ' dB</td></tr>' +
-      '<tr><th>Leq (setara energi)</th><td>' + leq.toFixed(1) + ' dB</td></tr>' +
-      '<tr><th>L10 / L50 / L90</th><td>' + pct(90).toFixed(1) + ' / ' + pct(50).toFixed(1) + ' / ' + pct(10).toFixed(1) + ' dB</td></tr>' +
-      '<tr><th>Waktu di atas 55 dB</th><td>' + over55.toFixed(0) + '%</td></tr>';
-    $('recModal').hidden = false;
+    $('rTitle').textContent = 'Rekaman: ' + b.name;
+    $('rTitle').style.color = b.color;
+    $('rTip').textContent = b.tip;
+    $('rDur').textContent = dur.toFixed(1) + ' dtk';
+    $('rMinMax').textContent = v[0].toFixed(0) + ' / ' + v[n-1].toFixed(0);
+    $('rAvg').textContent = avg.toFixed(1) + ' dB';
+    $('rLeq').textContent = leq.toFixed(1) + ' dB';
+    $('rPct').textContent = pct(90).toFixed(0) + ' / ' + pct(50).toFixed(0) + ' / ' + pct(10).toFixed(0);
+    $('rOver').textContent = over55.toFixed(0) + '%';
+    $('result').style.borderLeft = '5px solid ' + b.color;
+    showResult(true);
+  }
+
+  function showResult(on){
+    $('result').hidden = !on;
+    document.querySelector('.app').classList.toggle('hasResult', on);
+    refit();
   }
 
   function downloadCsv(){
@@ -445,7 +473,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   $('btnCsv').addEventListener('click', downloadCsv);
-  $('recClose').addEventListener('click', () => $('recModal').hidden = true);
+  $('recClose').addEventListener('click', () => showResult(false));
 
   /* ---------- Kalibrasi ---------- */
   function calInfo(msg){ $('calInfo').textContent = msg; }
