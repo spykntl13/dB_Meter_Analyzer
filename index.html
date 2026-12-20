@@ -21,7 +21,8 @@
   #status{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  #gaugeWrap{flex:1;min-height:130px;position:relative;padding:0}
+  #gaugeWrap{flex:none;aspect-ratio:1.75;position:relative;padding:0}
+  #analysis{flex:1;min-height:0;overflow:auto;padding:10px 12px}
   #gauge{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
@@ -32,9 +33,9 @@
   #graphWrap{height:62px;padding:0}
   #graph{width:100%;height:100%;display:block}
 
-  #verdict{padding:8px 10px;border-left:5px solid var(--line);min-height:74px}
-  #vTitle{font-size:16px;font-weight:600;line-height:1.25}
-  #vTip{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+  #verdict{padding:2px 0 2px 10px;border-left:5px solid var(--line)}
+  #vTitle{font-size:18px;font-weight:600;line-height:1.25}
+  #vTip{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.4}
 
   .row{display:flex;gap:8px}
   button{flex:1;font:inherit;font-weight:600;font-size:15px;padding:11px 6px;border-radius:10px;
@@ -59,7 +60,7 @@
   td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{color:var(--muted);font-weight:500;width:46%}
 
-  #result{padding:8px 10px}
+  #result{padding:8px 10px;margin-top:10px}
   #result[hidden]{display:none}
   .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
   #rTitle{font-size:15px;font-weight:600;line-height:1.25}
@@ -70,6 +71,11 @@
   .rgrid div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 2px;line-height:1.15}
   .rgrid small{display:block;color:var(--muted);font-size:10px}
   .rgrid b{font-size:13px;font-variant-numeric:tabular-nums}
+  .legend{margin-top:12px;display:grid;gap:6px}
+  .legend[hidden]{display:none}
+  .lg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .lg i{width:10px;height:10px;border-radius:3px;flex:none}
+  .lg.on{color:var(--text);font-weight:600}
   @media (max-height:660px){ .app.hasResult #graphWrap{display:none} }
 </style>
 </head>
@@ -77,25 +83,32 @@
 <div class="app">
   <header><b>dB Meter</b><span id="status"></span></header>
 
-  <div id="result" class="panel" hidden>
-    <div class="rhead">
-      <div>
-        <div id="rTitle"></div>
-        <div id="rTip"></div>
+  <div id="analysis" class="panel">
+    <div id="verdict">
+      <div id="vTitle">Tekan Mulai untuk mengukur</div>
+      <div id="vTip">Saran ruangan akan muncul setelah pengukuran berjalan.</div>
+    </div>
+    <div id="result" class="panel" hidden>
+      <div class="rhead">
+        <div>
+          <div id="rTitle"></div>
+          <div id="rTip"></div>
+        </div>
+        <div class="rbtns">
+          <button id="btnCsv">CSV</button>
+          <button id="recClose" aria-label="Tutup hasil">X</button>
+        </div>
       </div>
-      <div class="rbtns">
-        <button id="btnCsv">CSV</button>
-        <button id="recClose" aria-label="Tutup hasil">X</button>
+      <div class="rgrid">
+        <div><small>Durasi</small><b id="rDur">--</b></div>
+        <div><small>Min / Maks</small><b id="rMinMax">--</b></div>
+        <div><small>Rata-rata</small><b id="rAvg">--</b></div>
+        <div><small>Leq</small><b id="rLeq">--</b></div>
+        <div><small>L10 / L50 / L90</small><b id="rPct">--</b></div>
+        <div><small>Di atas 55 dB</small><b id="rOver">--</b></div>
       </div>
     </div>
-    <div class="rgrid">
-      <div><small>Durasi</small><b id="rDur">--</b></div>
-      <div><small>Min / Maks</small><b id="rMinMax">--</b></div>
-      <div><small>Rata-rata</small><b id="rAvg">--</b></div>
-      <div><small>Leq</small><b id="rLeq">--</b></div>
-      <div><small>L10 / L50 / L90</small><b id="rPct">--</b></div>
-      <div><small>Di atas 55 dB</small><b id="rOver">--</b></div>
-    </div>
+    <div id="legend" class="legend"></div>
   </div>
 
   <div id="gaugeWrap" class="panel"><canvas id="gauge"></canvas></div>
@@ -107,11 +120,6 @@
   </div>
 
   <div id="graphWrap" class="panel"><canvas id="graph"></canvas></div>
-
-  <div id="verdict" class="panel">
-    <div id="vTitle">Tekan Mulai untuk mengukur</div>
-    <div id="vTip">Saran ruangan akan muncul setelah pengukuran berjalan.</div>
-  </div>
 
   <div class="row">
     <button id="btnStart" class="primary">Mulai</button>
@@ -162,6 +170,13 @@
     {min:85, max:110, short:'Bahaya', name:'Sangat bising (berbahaya)', color:'#b8344a',
      tip:'Paparan lama dapat merusak pendengaran. Gunakan pelindung telinga atau menjauh.'}
   ];
+  const legendEl = document.getElementById('legend');
+  BANDS.forEach(b => {
+    const d = document.createElement('div'); d.className = 'lg';
+    d.innerHTML = '<i style="background:' + b.color + '"></i><span>' +
+      (b.max >= 110 ? b.min + '+' : b.min + '-' + b.max) + ' dB: ' + b.name + '</span>';
+    legendEl.appendChild(d);
+  });
   const bandOf = db => BANDS.find(b => db < b.max) || BANDS[BANDS.length - 1];
 
   /* ---------- State ---------- */
@@ -289,6 +304,7 @@
     $('vTitle').textContent = b.name + ' - ' + avg.toFixed(0) + ' dB';
     $('vTip').textContent = b.tip;
     $('verdict').style.borderLeftColor = b.color;
+    [...legendEl.children].forEach((el, i) => el.classList.toggle('on', BANDS[i] === b));
     $('vTitle').style.color = b.color;
   }
 
@@ -458,6 +474,7 @@
 
   function showResult(on){
     $('result').hidden = !on;
+    $('legend').hidden = on;
     document.querySelector('.app').classList.toggle('hasResult', on);
     refit();
   }
