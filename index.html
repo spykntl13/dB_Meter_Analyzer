@@ -7,125 +7,201 @@
 <style>
   :root{
     --bg:#101418; --panel:#192027; --line:#2a343d; --text:#e8edf1; --muted:#8fa1ae;
-    --ok:#4cc38a; --mid:#e5b94e; --bad:#e5604e; --needle:#f2f5f7;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body{padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
-  h1{font-size:18px;margin:6px 0 12px;font-weight:600}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-  canvas{width:100%;display:block}
-  #gauge{aspect-ratio:2/1.15}
-  #graph{height:130px}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-  .stats div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 4px}
-  .stats small{display:block;color:var(--muted);font-size:12px}
-  .stats b{font-size:22px;font-variant-numeric:tabular-nums}
-  #verdict{font-size:18px;font-weight:600;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-  #status{color:var(--muted);font-size:13px;text-align:center;min-height:18px;margin:6px 0 0}
-  .row{display:flex;gap:8px;margin-top:10px}
-  button{flex:1;font:inherit;font-weight:600;padding:12px;border-radius:10px;border:1px solid var(--line);background:#26323c;color:var(--text);cursor:pointer}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;
+    -webkit-text-size-adjust:100%}
+  .app{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;
+    max-width:520px;margin:0 auto;
+    padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  header b{font-size:15px;font-weight:600}
+  #status{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  #gaugeWrap{flex:1;min-height:150px;position:relative;padding:0}
+  #gauge{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .stats div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 2px;line-height:1.1}
+  .stats small{display:block;color:var(--muted);font-size:11px}
+  .stats b{font-size:20px;font-variant-numeric:tabular-nums}
+
+  #graphWrap{height:62px;padding:0}
+  #graph{width:100%;height:100%;display:block}
+
+  #verdict{padding:8px 10px;border-left:5px solid var(--line);min-height:74px}
+  #vTitle{font-size:16px;font-weight:600;line-height:1.25}
+  #vTip{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35}
+
+  .row{display:flex;gap:8px}
+  button{flex:1;font:inherit;font-weight:600;font-size:15px;padding:11px 6px;border-radius:10px;
+    border:1px solid var(--line);background:#26323c;color:var(--text);cursor:pointer;touch-action:manipulation}
   button.primary{background:#2f7d5b;border-color:#2f7d5b}
   button.danger{background:#a9433a;border-color:#a9433a}
   button:disabled{opacity:.45}
   button:focus-visible,input:focus-visible{outline:2px solid #8cc9ff;outline-offset:2px}
-  label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
-  input[type=range]{width:100%}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-  td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
-  th{color:var(--muted);font-weight:500}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+  .modal[hidden]{display:none}
+  .sheet{background:var(--panel);width:100%;max-width:520px;max-height:90vh;max-height:90dvh;overflow:auto;
+    border-radius:14px 14px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+  .sheet h2{font-size:17px;margin:0 0 8px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.4;margin:0 0 10px}
+  .sheet input[type=number]{width:100%;font:inherit;font-size:18px;padding:10px;border-radius:10px;
+    border:1px solid var(--line);background:var(--bg);color:var(--text);margin-bottom:10px}
+  .sheet .row{margin-top:8px}
+  .live{font-size:14px;margin-bottom:8px}
+  #calInfo{font-size:13px;color:var(--muted);margin:10px 0 0;min-height:18px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500;width:46%}
 </style>
 </head>
 <body>
-<h1>dB Meter Analyzer</h1>
+<div class="app">
+  <header><b>dB Meter</b><span id="status"></span></header>
 
-<div class="panel">
-  <canvas id="gauge" width="600" height="345"></canvas>
-  <div class="stats" style="margin-top:8px">
+  <div id="gaugeWrap" class="panel"><canvas id="gauge"></canvas></div>
+
+  <div class="stats">
     <div><small>MIN</small><b id="vMin">--</b></div>
     <div><small>RATA-RATA</small><b id="vAvg">--</b></div>
     <div><small>MAKS</small><b id="vMax">--</b></div>
   </div>
+
+  <div id="graphWrap" class="panel"><canvas id="graph"></canvas></div>
+
+  <div id="verdict" class="panel">
+    <div id="vTitle">Tekan Mulai untuk mengukur</div>
+    <div id="vTip">Saran ruangan akan muncul setelah pengukuran berjalan.</div>
+  </div>
+
+  <div class="row">
+    <button id="btnStart" class="primary">Mulai</button>
+    <button id="btnRec" disabled>Rekam</button>
+    <button id="btnCal">Kalibrasi</button>
+  </div>
 </div>
 
-<div class="panel">
-  <label>Grafik 30 detik terakhir</label>
-  <canvas id="graph" width="600" height="260"></canvas>
+<!-- Kalibrasi -->
+<div class="modal" id="calModal" hidden>
+  <div class="sheet">
+    <h2>Kalibrasi dengan alat dB lain</h2>
+    <p class="hint">Mulai pengukuran dulu. Dekatkan HP ke alat pembanding dengan suara yang stabil (kipas atau nada terus-menerus). Ketik angka yang tampil di alat itu, lalu tekan Terapkan.</p>
+    <div class="live">Terbaca di HP sekarang: <b id="calNow">--</b> dB</div>
+    <input id="calRef" type="number" inputmode="decimal" step="0.1" placeholder="Angka alat pembanding (dB)">
+    <div class="row">
+      <button id="calApply" class="primary">Terapkan</button>
+      <button id="calReset">Reset</button>
+    </div>
+    <div class="row">
+      <button id="calMinus">-1 dB</button>
+      <button id="calPlus">+1 dB</button>
+    </div>
+    <p id="calInfo"></p>
+    <div class="row"><button id="calClose">Tutup</button></div>
+  </div>
 </div>
 
-<div id="verdict">Tekan Mulai untuk mengukur</div>
-<p id="status"></p>
-
-<div class="row">
-  <button id="btnStart" class="primary">Mulai</button>
-  <button id="btnStop" disabled>Berhenti</button>
-  <button id="btnRec" disabled>Rekam</button>
-</div>
-
-<div class="panel" style="margin-top:12px">
-  <label>Kalibrasi: <span id="calVal">100</span> (naikkan jika angka terlalu rendah, turunkan jika terlalu tinggi)</label>
-  <input id="cal" type="range" min="70" max="130" value="100">
-</div>
-
-<div class="panel" id="recPanel" hidden>
-  <label>Hasil rekaman</label>
-  <div id="recSummary"></div>
-  <table id="recTable"></table>
-  <div class="row"><button id="btnCsv">Unduh CSV</button></div>
+<!-- Hasil rekaman -->
+<div class="modal" id="recModal" hidden>
+  <div class="sheet">
+    <h2>Hasil rekaman</h2>
+    <div id="recSummary"></div>
+    <table id="recTable"></table>
+    <div class="row">
+      <button id="btnCsv">Unduh CSV</button>
+      <button id="recClose">Tutup</button>
+    </div>
+  </div>
 </div>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const gauge = $('gauge'), gctx = gauge.getContext('2d');
-  const graph = $('graph'), xctx = graph.getContext('2d');
 
-  const WINDOW_SEC = 30, TICK_MS = 100;
+  /* ---------- Rentang dan keterangan ---------- */
   const MIN_DB = 20, MAX_DB = 110;
+  const BANDS = [
+    {min:20, max:30,  short:'Sunyi',  name:'Sangat sunyi (very quiet)', color:'#3aa0d8',
+     tip:'Cocok untuk: kamar tidur malam hari, studio rekam, ruang meditasi.'},
+    {min:30, max:40,  short:'Tenang', name:'Tenang (quiet)', color:'#4cc38a',
+     tip:'Cocok untuk: perpustakaan, ruang belajar, ruang ujian, kamar tidur.'},
+    {min:40, max:50,  short:'Cukup',  name:'Cukup tenang', color:'#9ccf4e',
+     tip:'Cocok untuk: ruang kelas, ruang rapat, kantor tenang, kamar rawat.'},
+    {min:50, max:60,  short:'Sedang', name:'Sedang (moderate)', color:'#e5b94e',
+     tip:'Cocok untuk: kantor umum, ruang keluarga, kafe sepi. Kurang cocok untuk belajar fokus.'},
+    {min:60, max:70,  short:'Ramai',  name:'Ramai (noisy)', color:'#e8914a',
+     tip:'Cocok untuk: restoran, lobi, area umum. Tidak cocok untuk belajar atau tidur.'},
+    {min:70, max:85,  short:'Bising', name:'Bising (noise)', color:'#e5604e',
+     tip:'Setara jalan raya padat atau pabrik ringan. Tidak layak untuk ruang belajar atau hunian.'},
+    {min:85, max:110, short:'Bahaya', name:'Sangat bising (berbahaya)', color:'#b8344a',
+     tip:'Paparan lama dapat merusak pendengaran. Gunakan pelindung telinga atau menjauh.'}
+  ];
+  const bandOf = db => BANDS.find(b => db < b.max) || BANDS[BANDS.length - 1];
 
+  /* ---------- State ---------- */
+  const WINDOW_SEC = 30, TICK_MS = 100;
   let ctx = null, stream = null, analyser = null, buf = null, timer = null;
   let running = false, restarting = false;
-  let history = [];          // {t, db} untuk 30 detik terakhir
-  let smooth = MIN_DB;       // nilai jarum yang dihaluskan
-  let sMin = Infinity, sMax = -Infinity, sSum = 0, sN = 0;
+  let history = [];      // {t, db}
+  let rawHist = [];      // {t, dbfs} untuk kalibrasi (3 detik terakhir)
+  let smooth = MIN_DB;
+  let silentTicks = 0;
   let recording = false, recData = [], recStart = 0;
   let wakeLock = null;
 
-  const offset = () => Number($('cal').value);
-  $('cal').addEventListener('input', () => $('calVal').textContent = $('cal').value);
+  let offset = 100;
+  try { const s = parseFloat(localStorage.getItem('dbOffset')); if (isFinite(s)) offset = s; } catch(_){}
+  function saveOffset(){ try { localStorage.setItem('dbOffset', String(offset)); } catch(_){} }
 
   function setStatus(t){ $('status').textContent = t; }
+
+  /* ---------- Canvas ---------- */
+  const G = {c:null,w:0,h:0}, X = {c:null,w:0,h:0};
+  function fit(canvas, o){
+    const dpr = window.devicePixelRatio || 1;
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    o.c = canvas.getContext('2d');
+    o.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    o.w = r.width; o.h = r.height;
+  }
+  function refit(){
+    fit($('gauge'), G); fit($('graph'), X);
+    drawGauge(smooth); drawGraph();
+  }
+  window.addEventListener('resize', refit);
+  if (window.ResizeObserver) new ResizeObserver(refit).observe($('gaugeWrap'));
 
   /* ---------- Mikrofon ---------- */
   async function openMic(){
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
       throw new Error('Browser tidak mendukung mikrofon, atau halaman tidak dibuka lewat HTTPS.');
 
-    // Matikan pemrosesan otomatis. Inilah penyebab utama angka "macet/datar" di HP Android.
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false
-      },
+      audio: { echoCancellation:false, noiseSuppression:false, autoGainControl:false },
       video: false
     });
 
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
-    await ctx.resume();                       // wajib: context sering "suspended"
+    await ctx.resume();
 
     const src = ctx.createMediaStreamSource(stream);
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
     analyser.smoothingTimeConstant = 0;
-    src.connect(analyser);                    // tidak disambung ke speaker
+    src.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
 
-    // Pantau kalau mikrofon terputus atau context berhenti sendiri
     stream.getAudioTracks().forEach(tr => {
       tr.addEventListener('ended', () => recover('Mikrofon terputus'));
-      tr.addEventListener('mute', () => setStatus('Mikrofon dibisukan sistem, menunggu...'));
+      tr.addEventListener('mute', () => setStatus('Mikrofon dibisukan sistem...'));
       tr.addEventListener('unmute', () => setStatus('Mengukur...'));
     });
     ctx.addEventListener('statechange', () => {
@@ -142,152 +218,165 @@
   async function recover(reason){
     if (!running || restarting) return;
     restarting = true;
-    setStatus(reason + ', menyambungkan ulang...');
-    try {
-      closeMic();
-      await openMic();
-      setStatus('Mengukur...');
-    } catch (e) {
-      setStatus('Gagal menyambung ulang: ' + e.message);
-    }
+    setStatus(reason + ', menyambung ulang...');
+    try { closeMic(); await openMic(); setStatus('Mengukur...'); }
+    catch (e) { setStatus('Gagal menyambung: ' + e.message); }
     restarting = false;
   }
 
   /* ---------- Pengukuran ---------- */
-  let silentTicks = 0;
-  function readDb(){
+  function tick(){
+    if (!running || !analyser || restarting) return;
+    if (ctx.state !== 'running') ctx.resume().catch(()=>{});
+
     analyser.getFloatTimeDomainData(buf);
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const rms = Math.sqrt(sum / buf.length);
+
+    // Sinyal benar-benar nol berarti mikrofon beku
+    silentTicks = rms < 1e-7 ? silentTicks + 1 : 0;
+    if (silentTicks > 50) { silentTicks = 0; recover('Sinyal mikrofon kosong'); return; }
+
     const dbfs = 20 * Math.log10(Math.max(rms, 1e-8));
-    return Math.min(MAX_DB, Math.max(MIN_DB, dbfs + offset()));
-  }
-
-  function tick(){
-    if (!running || !analyser || restarting) return;
-    if (ctx.state !== 'running') { ctx.resume().catch(()=>{}); }
-
-    const db = readDb();
-
-    // Kalau nilai persis sama terus (mikrofon beku), sambungkan ulang
-    silentTicks = (db <= MIN_DB + 0.01) ? silentTicks + 1 : 0;
-    if (silentTicks > 100) { silentTicks = 0; recover('Sinyal mikrofon kosong'); return; }
+    const db = Math.min(MAX_DB, Math.max(MIN_DB, dbfs + offset));
 
     const now = performance.now();
     history.push({t: now, db});
     const cutoff = now - WINDOW_SEC * 1000;
     while (history.length && history[0].t < cutoff) history.shift();
 
-    sMin = Math.min(sMin, db); sMax = Math.max(sMax, db); sSum += db; sN++;
-    smooth += (db - smooth) * 0.25;
+    rawHist.push({t: now, dbfs});
+    while (rawHist.length && rawHist[0].t < now - 3000) rawHist.shift();
 
+    smooth += (db - smooth) * 0.25;
     if (recording) recData.push({s: (now - recStart) / 1000, db});
 
-    updateText(db);
+    updateText();
+    if (!$('calModal').hidden) $('calNow').textContent = smooth.toFixed(1);
     drawGauge(smooth);
     drawGraph();
   }
 
-  function verdictFor(avg){
-    if (avg <= 40) return {t:'Cocok untuk perpustakaan tenang', c:'var(--ok)'};
-    if (avg <= 55) return {t:'Tenang (area tenang lainnya)', c:'var(--mid)'};
-    return {t:'Bising (noise)', c:'var(--bad)'};
-  }
-
-  function updateText(db){
+  function updateText(){
     const vals = history.map(h => h.db);
     const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
     $('vMin').textContent = Math.min(...vals).toFixed(0);
     $('vAvg').textContent = avg.toFixed(0);
     $('vMax').textContent = Math.max(...vals).toFixed(0);
-    const v = verdictFor(avg);
-    $('verdict').textContent = v.t + ' (' + avg.toFixed(0) + ' dB)';
-    $('verdict').style.color = v.c;
-    $('verdict').style.borderColor = v.c;
+    const b = bandOf(avg);
+    $('vTitle').textContent = b.name + ' - ' + avg.toFixed(0) + ' dB';
+    $('vTip').textContent = b.tip;
+    $('verdict').style.borderLeftColor = b.color;
+    $('vTitle').style.color = b.color;
   }
 
-  /* ---------- Gambar jarum ---------- */
-  function colorAt(db){ return db <= 40 ? '#4cc38a' : db <= 55 ? '#e5b94e' : '#e5604e'; }
-
+  /* ---------- Jarum ---------- */
   function drawGauge(db){
-    const w = gauge.width, h = gauge.height;
-    gctx.clearRect(0,0,w,h);
-    const cx = w/2, cy = h*0.88, r = Math.min(w*0.44, h*0.8);
+    if (!G.c) return;
+    const c = G.c, w = G.w, h = G.h;
+    c.clearRect(0, 0, w, h);
+
+    const cy = h - 34;
+    const r = Math.max(60, Math.min(w * 0.36, cy - 38));
+    const cx = w / 2;
     const a0 = Math.PI * 1.1, a1 = Math.PI * 1.9;
     const ang = d => a0 + (d - MIN_DB) / (MAX_DB - MIN_DB) * (a1 - a0);
+    const active = bandOf(db);
 
-    gctx.lineWidth = 16; gctx.lineCap = 'butt';
-    [[MIN_DB,40],[40,55],[55,MAX_DB]].forEach(([s,e]) => {
-      gctx.beginPath(); gctx.strokeStyle = colorAt((s+e)/2);
-      gctx.globalAlpha = .85;
-      gctx.arc(cx, cy, r, ang(s), ang(e)); gctx.stroke();
+    // Busur berwarna per rentang
+    c.lineCap = 'butt';
+    BANDS.forEach(b => {
+      c.beginPath();
+      c.strokeStyle = b.color;
+      c.globalAlpha = (b === active) ? 1 : 0.4;
+      c.lineWidth = 14;
+      c.arc(cx, cy, r, ang(b.min) + 0.004, ang(b.max) - 0.004);
+      c.stroke();
     });
-    gctx.globalAlpha = 1;
+    c.globalAlpha = 1;
 
-    gctx.fillStyle = '#8fa1ae'; gctx.font = '20px system-ui'; gctx.textAlign = 'center';
-    gctx.strokeStyle = '#8fa1ae'; gctx.lineWidth = 2;
-    for (let d = 20; d <= 110; d += 10){
-      const a = ang(d), c = Math.cos(a), s = Math.sin(a);
-      gctx.beginPath();
-      gctx.moveTo(cx + c*(r-14), cy + s*(r-14));
-      gctx.lineTo(cx + c*(r-26), cy + s*(r-26));
-      gctx.stroke();
-      gctx.fillText(d, cx + c*(r-48), cy + s*(r-48) + 7);
-    }
+    // Nama rentang mengikuti busur
+    c.font = '600 11px system-ui, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    BANDS.forEach(b => {
+      const am = ang((b.min + Math.min(b.max, MAX_DB)) / 2);
+      c.save();
+      c.translate(cx + Math.cos(am) * (r + 20), cy + Math.sin(am) * (r + 20));
+      c.rotate(am + Math.PI / 2);
+      c.fillStyle = (b === active) ? b.color : '#8fa1ae';
+      c.fillText(b.short, 0, 0);
+      c.restore();
+    });
 
+    // Angka skala
+    c.fillStyle = '#8fa1ae'; c.font = '11px system-ui, sans-serif';
+    [20,30,40,50,60,70,85,100].forEach(d => {
+      const a = ang(d);
+      c.fillText(d, cx + Math.cos(a) * (r - 20), cy + Math.sin(a) * (r - 20));
+    });
+
+    // Jarum
     const a = ang(db);
-    gctx.strokeStyle = '#f2f5f7'; gctx.lineWidth = 4; gctx.lineCap = 'round';
-    gctx.beginPath(); gctx.moveTo(cx, cy);
-    gctx.lineTo(cx + Math.cos(a)*(r-20), cy + Math.sin(a)*(r-20)); gctx.stroke();
-    gctx.fillStyle = '#f2f5f7';
-    gctx.beginPath(); gctx.arc(cx, cy, 9, 0, Math.PI*2); gctx.fill();
+    c.strokeStyle = '#f2f5f7'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx, cy);
+    c.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); c.stroke();
+    c.fillStyle = '#f2f5f7';
+    c.beginPath(); c.arc(cx, cy, 7, 0, Math.PI * 2); c.fill();
 
-    gctx.font = '600 44px system-ui'; gctx.textAlign = 'center';
-    gctx.fillText(db.toFixed(0) + ' dB', cx, cy - r*0.32);
+    // Angka besar
+    c.fillStyle = active.color;
+    c.font = '700 24px system-ui, sans-serif';
+    c.textBaseline = 'alphabetic';
+    c.fillText(running || db > MIN_DB ? db.toFixed(0) + ' dB' : '-- dB', cx, cy + 28);
   }
 
   function drawGraph(){
-    const w = graph.width, h = graph.height;
-    xctx.clearRect(0,0,w,h);
-    const y = d => h - 8 - (d - MIN_DB) / (MAX_DB - MIN_DB) * (h - 16);
+    if (!X.c) return;
+    const c = X.c, w = X.w, h = X.h;
+    c.clearRect(0, 0, w, h);
+    const y = d => h - 6 - (d - MIN_DB) / (MAX_DB - MIN_DB) * (h - 12);
 
-    xctx.strokeStyle = '#2a343d'; xctx.lineWidth = 1;
-    xctx.fillStyle = '#8fa1ae'; xctx.font = '18px system-ui'; xctx.textAlign = 'left';
-    [40,55,80].forEach(d => {
-      xctx.beginPath(); xctx.moveTo(0, y(d)); xctx.lineTo(w, y(d)); xctx.stroke();
-      xctx.fillText(d, 4, y(d) - 4);
+    c.strokeStyle = '#2a343d'; c.lineWidth = 1;
+    c.fillStyle = '#8fa1ae'; c.font = '10px system-ui, sans-serif'; c.textAlign = 'left';
+    [40, 60, 85].forEach(d => {
+      c.beginPath(); c.moveTo(0, y(d)); c.lineTo(w, y(d)); c.stroke();
+      c.fillText(d, 3, y(d) - 2);
     });
+    c.textAlign = 'right';
+    c.fillText('30 detik terakhir', w - 4, 11);
 
     if (history.length < 2) return;
     const now = performance.now();
-    xctx.beginPath(); xctx.strokeStyle = '#8cc9ff'; xctx.lineWidth = 3;
+    c.beginPath(); c.strokeStyle = '#8cc9ff'; c.lineWidth = 2;
     history.forEach((p, i) => {
       const x = w - (now - p.t) / (WINDOW_SEC * 1000) * w;
-      i ? xctx.lineTo(x, y(p.db)) : xctx.moveTo(x, y(p.db));
+      i ? c.lineTo(x, y(p.db)) : c.moveTo(x, y(p.db));
     });
-    xctx.stroke();
+    c.stroke();
   }
 
   /* ---------- Kontrol ---------- */
   async function start(){
     $('btnStart').disabled = true;
     setStatus('Meminta izin mikrofon...');
-    try {
-      await openMic();
-    } catch (e) {
+    try { await openMic(); }
+    catch (e) {
       $('btnStart').disabled = false;
-      const m = e && e.name === 'NotAllowedError'
-        ? 'Izin mikrofon ditolak. Buka pengaturan situs di browser lalu izinkan mikrofon.'
-        : e && e.name === 'NotFoundError' ? 'Mikrofon tidak ditemukan.'
-        : e && e.name === 'NotReadableError' ? 'Mikrofon sedang dipakai aplikasi lain. Tutup aplikasi itu dulu.'
-        : (e.message || String(e));
-      setStatus(m); return;
+      setStatus(
+        e && e.name === 'NotAllowedError' ? 'Izin mikrofon ditolak. Izinkan di pengaturan situs.' :
+        e && e.name === 'NotFoundError' ? 'Mikrofon tidak ditemukan.' :
+        e && e.name === 'NotReadableError' ? 'Mikrofon dipakai aplikasi lain.' :
+        (e && e.message) || String(e));
+      return;
     }
     running = true;
-    history = []; sMin = Infinity; sMax = -Infinity; sSum = 0; sN = 0; smooth = MIN_DB; silentTicks = 0;
+    history = []; rawHist = []; smooth = MIN_DB; silentTicks = 0;
     timer = setInterval(tick, TICK_MS);
-    $('btnStop').disabled = false; $('btnRec').disabled = false;
+    $('btnStart').disabled = false;
+    $('btnStart').textContent = 'Berhenti';
+    $('btnStart').classList.remove('primary'); $('btnStart').classList.add('danger');
+    $('btnRec').disabled = false;
     setStatus('Mengukur...');
     try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch(_){}
   }
@@ -298,23 +387,28 @@
     if (recording) toggleRec();
     closeMic();
     if (wakeLock) { wakeLock.release().catch(()=>{}); wakeLock = null; }
-    $('btnStart').disabled = false; $('btnStop').disabled = true; $('btnRec').disabled = true;
+    $('btnStart').textContent = 'Mulai';
+    $('btnStart').classList.remove('danger'); $('btnStart').classList.add('primary');
+    $('btnRec').disabled = true;
     setStatus('Berhenti.');
   }
 
+  $('btnStart').addEventListener('click', () => running ? stop() : start());
+
+  /* ---------- Rekam ---------- */
   function toggleRec(){
     if (!recording){
       recording = true; recData = []; recStart = performance.now();
-      $('btnRec').textContent = 'Selesai rekam'; $('btnRec').classList.add('danger');
-      $('recPanel').hidden = true;
+      $('btnRec').textContent = 'Selesai'; $('btnRec').classList.add('danger');
       setStatus('Merekam...');
     } else {
       recording = false;
       $('btnRec').textContent = 'Rekam'; $('btnRec').classList.remove('danger');
-      showAnalysis();
       setStatus(running ? 'Mengukur...' : 'Berhenti.');
+      showAnalysis();
     }
   }
+  $('btnRec').addEventListener('click', toggleRec);
 
   function showAnalysis(){
     if (!recData.length) return;
@@ -324,10 +418,12 @@
     const leq = 10 * Math.log10(v.reduce((a,b)=>a + Math.pow(10, b/10), 0) / n);
     const pct = p => v[Math.min(n-1, Math.floor(p/100*n))];
     const dur = recData[n-1].s;
-    const ver = verdictFor(avg);
+    const b = bandOf(avg);
     const over55 = v.filter(x => x > 55).length / n * 100;
 
-    $('recSummary').innerHTML = '<b style="color:' + ver.c + '">' + ver.t + '</b>';
+    $('recSummary').innerHTML =
+      '<div style="font-weight:600;color:' + b.color + '">' + b.name + '</div>' +
+      '<div class="hint" style="margin-top:4px">' + b.tip + '</div>';
     $('recTable').innerHTML =
       '<tr><th>Durasi</th><td>' + dur.toFixed(1) + ' detik</td></tr>' +
       '<tr><th>Min / Maks</th><td>' + v[0].toFixed(1) + ' / ' + v[n-1].toFixed(1) + ' dB</td></tr>' +
@@ -335,7 +431,7 @@
       '<tr><th>Leq (setara energi)</th><td>' + leq.toFixed(1) + ' dB</td></tr>' +
       '<tr><th>L10 / L50 / L90</th><td>' + pct(90).toFixed(1) + ' / ' + pct(50).toFixed(1) + ' / ' + pct(10).toFixed(1) + ' dB</td></tr>' +
       '<tr><th>Waktu di atas 55 dB</th><td>' + over55.toFixed(0) + '%</td></tr>';
-    $('recPanel').hidden = false;
+    $('recModal').hidden = false;
   }
 
   function downloadCsv(){
@@ -348,22 +444,48 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  $('btnCsv').addEventListener('click', downloadCsv);
+  $('recClose').addEventListener('click', () => $('recModal').hidden = true);
 
-  // Setelah pindah tab/aplikasi lalu kembali, hidupkan lagi
+  /* ---------- Kalibrasi ---------- */
+  function calInfo(msg){ $('calInfo').textContent = msg; }
+  function showOffset(){ calInfo('Offset kalibrasi saat ini: ' + offset.toFixed(1)); }
+
+  $('btnCal').addEventListener('click', () => {
+    $('calNow').textContent = running ? smooth.toFixed(1) : '--';
+    running ? showOffset() : calInfo('Tekan Mulai dulu agar HP bisa membaca suara.');
+    $('calModal').hidden = false;
+  });
+  $('calClose').addEventListener('click', () => $('calModal').hidden = true);
+
+  $('calApply').addEventListener('click', () => {
+    const ref = parseFloat($('calRef').value);
+    if (!running || rawHist.length < 5) { calInfo('Mulai pengukuran dulu, lalu coba lagi.'); return; }
+    if (!isFinite(ref) || ref < 20 || ref > 140) { calInfo('Masukkan angka alat pembanding antara 20 dan 140 dB.'); return; }
+    const mean = rawHist.reduce((s, r) => s + r.dbfs, 0) / rawHist.length;
+    offset = Math.min(150, Math.max(50, ref - mean));
+    saveOffset();
+    history = []; smooth = ref;
+    showOffset();
+    calInfo('Tersimpan. ' + $('calInfo').textContent);
+  });
+  $('calReset').addEventListener('click', () => {
+    offset = 100; saveOffset(); history = []; showOffset();
+  });
+  const nudge = d => { offset = Math.min(150, Math.max(50, offset + d)); saveOffset(); history = []; showOffset(); };
+  $('calMinus').addEventListener('click', () => nudge(-1));
+  $('calPlus').addEventListener('click', () => nudge(1));
+
+  /* ---------- Kembali dari latar belakang ---------- */
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !running) return;
     if (ctx && ctx.state !== 'running') { try { await ctx.resume(); } catch(_){} }
     const live = stream && stream.getAudioTracks().some(t => t.readyState === 'live');
-    if (!live) recover('Mikrofon berhenti saat aplikasi di latar belakang');
+    if (!live) recover('Mikrofon berhenti di latar belakang');
     try { if (navigator.wakeLock && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch(_){}
   });
 
-  $('btnStart').addEventListener('click', start);
-  $('btnStop').addEventListener('click', stop);
-  $('btnRec').addEventListener('click', toggleRec);
-  $('btnCsv').addEventListener('click', downloadCsv);
-
-  drawGauge(MIN_DB); drawGraph();
+  refit();
 })();
 </script>
 </body>
